@@ -1,0 +1,15 @@
+version: '3.8'
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - PORT=8080
+      - DB_PATH=/data/cryo.db
+    volumes:
+      - cryo-data:/data
+    ports:
+      - "8080:8080"
+volumes:
+  cryo-data:

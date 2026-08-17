@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>冻存样本转运跟踪</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>超低温冻存样本转运跟踪</h1>
+    </header>
+    <nav>
+      <button class="tab active" data-tab="create">创建转运</button>
+      <button class="tab" data-tab="query">查询超温/超时</button>
+    </nav>
+    <main>
+      <section id="create-panel" class="panel active">
+        <h2>创建转运箱</h2>
+        <form id="create-transport-form">
+          <div class="form-group">
+            <label for="barcode">转运箱条码</label>
+            <input type="text" id="barcode" name="barcode" required>
+          </div>
+          <div class="form-group">
+            <label for="route">路线计划</label>
+            <input type="text" id="route" name="route_plan" required>
+          </div>
+          <div class="form-group">
+            <label for="duration">计划时长(分钟)</label>
+            <input type="number" id="duration" name="planned_duration_min" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="boxids">冻存盒ID列表(逗号分隔)</label>
+            <input type="text" id="boxids" name="box_ids" required>
+          </div>
+          <button type="submit" id="submit-btn">创建</button>
+          <div id="form-message" class="message"></div>
+        </form>
+      </section>
+      <section id="query-panel" class="panel">
+        <h2>查询结果</h2>
+        <div class="query-buttons">
+          <button id="btn-overtemp">近30天超温统计</button>
+          <button id="btn-overdue">超时未回库转运箱</button>
+        </div>
+        <div id="query-result" class="result">
+          <p>点击按钮查看结果</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
