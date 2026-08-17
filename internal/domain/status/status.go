@@ -15,7 +15,9 @@ type Transition struct {
 }
 
 var allowedTransitions = map[string][]string{
-    "PLANNED":      {"PRECOOLING", "READY", "ABORTED"},
+    // PLANNED must go through PRECOOLING before READY: an operator cannot
+    // short-circuit pre-cooling by jumping straight to READY.
+    "PLANNED":      {"PRECOOLING", "ABORTED"},
     "PRECOOLING":   {"READY", "ABORTED"},
     "READY":        {"OUTBOUND", "ABORTED"},
     "OUTBOUND":     {"IN_TRANSIT", "ABORTED"},

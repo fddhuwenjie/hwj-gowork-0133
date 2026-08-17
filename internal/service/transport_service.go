@@ -104,15 +104,15 @@ func (s *TransportService) TransitionStatus(ctx context.Context, id int64, newSt
 
     now := time.Now()
     switch newStatus {
-    case entity.TransportReady:
+    case entity.TransportOutbound:
+        // Transport only really begins at outbound: stamp the actual start
+        // time and mark the contained sample tubes as in-transit here, not at
+        // READY. Setting these earlier (at READY) recorded a start time and an
+        // in-transit state before the box ever left the facility.
         if err := s.setActualStart(ctx, tb.ID, now); err != nil {
             return err
         }
         if err := s.markTubesInTransit(ctx, tb.BoxIDs); err != nil {
-            return err
-        }
-    case entity.TransportReturned:
-        if err := s.setActualStart(ctx, tb.ID, now); err != nil {
             return err
         }
     }

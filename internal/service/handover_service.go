@@ -29,6 +29,10 @@ func (s *HandoverService) CreateHandover(ctx context.Context, sheetNo string, tr
     if tb == nil {
         return nil, errors.New("transport box not found")
     }
+    // 已交付（或处于后续/终态）的转运箱禁止再创建交接单。
+    if err := rules.EnsureTransportBoxCanHandover(tb.Status); err != nil {
+        return nil, err
+    }
     hs := &entity.HandoverSheet{
         SheetNo:        sheetNo,
         TransportBoxID: transportBoxID,

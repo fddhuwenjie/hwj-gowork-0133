@@ -98,3 +98,15 @@ func EnsureOvertempDisposalValid(boxID, loggerID int64) error {
 	}
 	return nil
 }
+
+// Rule 11: 已交付（含返库、已终止等后续状态）的转运箱不能再创建交接单。
+// 交接只能发生在转运箱尚未交付的阶段；一旦已交付，禁止再发起交接。
+func EnsureTransportBoxCanHandover(status entity.TransportStatus) error {
+	switch status {
+	case entity.TransportPlanned, entity.TransportPrecooling, entity.TransportReady,
+		entity.TransportOutbound, entity.TransportInTransit:
+		return nil
+	default:
+		return errors.New("transport box already delivered or in terminal state, cannot create handover")
+	}
+}
