@@ -65,8 +65,8 @@ func (r *Repository) UpdateBox(ctx context.Context, tx interface {
 	Commit() error
 	Rollback() error
 }, box *domain.Box) error {
-	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=?`,
-		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID)
+	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=? AND version=?`,
+		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID, box.Version-1)
 	if err != nil {
 		return fmt.Errorf("update box: %w", err)
 	}
@@ -124,15 +124,3 @@ func (r *Repository) GetBoxByIDNoTx(ctx context.Context, id string) (*domain.Box
 }
 
 var _ = time.Now
-
-func boxUpdateFields(box *domain.Box) []interface{} {
-	return []interface{}{
-		box.Barcode,
-		box.Name,
-		box.Status,
-		box.Version,
-		box.Location,
-		box.UpdatedAt,
-		box.ID,
-	}
-}

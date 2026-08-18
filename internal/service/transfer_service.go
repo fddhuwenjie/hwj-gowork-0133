@@ -143,7 +143,7 @@ func (s *TransferService) LocateBox(ctx context.Context, boxID, operator string)
 		return nil, err
 	}
 	if err := s.repo.UpdateBox(ctx, tx, box); err != nil {
-		return nil, fmt.Errorf("persist located box: %w", err)
+		return nil, err
 	}
 	// 同时将盒内所有样本管状态推进到 Located
 	tubes, err := s.repo.ListTubesByBoxID(ctx, tx, boxID)
