@@ -56,6 +56,13 @@ func (r *BusinessRules) ValidateHandoverBothConfirmed(h *Handover) error {
 	return nil
 }
 
+func (r *BusinessRules) ValidateReturnBoxAssociation(box *Box, associated bool) error {
+	if associated || box.Status == StatusInTransit {
+		return nil
+	}
+	return NewDomainError("BOX_CONTAINER_MISMATCH", "box does not belong to the requested container", nil, ErrConstraintViolation)
+}
+
 // ValidateReturnBarcode 规则4：回库必须扫描盒级条码。
 func (r *BusinessRules) ValidateReturnBarcode(boxBarcode string) error {
 	if boxBarcode == "" {

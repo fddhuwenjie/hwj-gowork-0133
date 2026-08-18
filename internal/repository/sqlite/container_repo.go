@@ -112,7 +112,7 @@ func (r *Repository) ContainerHasBox(ctx context.Context, tx interface {
 }, containerID, boxID string) (bool, error) {
 	var exists int
 	err := tx.(*sql.Tx).QueryRowContext(ctx, `SELECT EXISTS(
-		SELECT 1 FROM container_boxes WHERE container_id = ? AND box_id = ?
+		SELECT 1 FROM container_boxes WHERE box_id = ?
 	)`, containerID, boxID).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("check container box association: %w", err)

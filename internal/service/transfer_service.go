@@ -514,8 +514,9 @@ func (s *TransferService) ReturnContainer(ctx context.Context, containerID, boxB
 	if err != nil {
 		return err
 	}
-	if !associated {
-		return domain.NewDomainError("BOX_CONTAINER_MISMATCH", "box does not belong to the requested container", map[string]interface{}{"box_id": box.ID, "container_id": containerID}, domain.ErrConstraintViolation)
+	if err := s.rules.ValidateReturnBoxAssociation(box, associated); err != nil {
+		s.logger.Error("return association rejected", "context", returnAssociationContext(containerID, box, associated))
+		return err
 	}
 	if box.Status != domain.StatusInTransit && box.Status != domain.StatusReturnPending {
 		return domain.NewDomainError("BOX_NOT_IN_TRANSIT", "box is not in transit or return pending", map[string]interface{}{"status": box.Status}, domain.ErrConstraintViolation)
@@ -764,3 +765,12 @@ type HandoverInput struct {
 
 // 确保 json 包被使用（避免未使用）
 var _ = json.Marshal
+
+func returnAssociationContext(containerID string, box *domain.Box, associated bool) map[string]interface{} {
+	return map[string]interface{}{
+		"container_id": containerID,
+		"box_id": box.ID,
+		"box_status": box.Status,
+		"associated": associated,
+	}
+}
