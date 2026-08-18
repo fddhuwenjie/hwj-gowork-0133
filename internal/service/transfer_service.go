@@ -593,7 +593,7 @@ func (s *TransferService) ReturnContainer(ctx context.Context, containerID, boxB
 	for _, h := range handovers {
 		if h.Status == domain.StatusConfirmed {
 			if err := h.Transition(domain.StatusCompleted, now); err != nil {
-				return err
+				return handoverCompletionError(h, err)
 			}
 			if err := s.repo.UpdateHandover(ctx, tx, h); err != nil {
 				return err
@@ -764,3 +764,12 @@ type HandoverInput struct {
 
 // 确保 json 包被使用（避免未使用）
 var _ = json.Marshal
+
+func handoverCompletionError(h *domain.Handover, cause error) error {
+	return domain.NewDomainError(
+		"HANDOVER_COMPLETION_FAILED",
+		"handover cannot be completed after return",
+		h.CompletionContext(),
+		cause,
+	)
+}

@@ -90,5 +90,5 @@ var LoggerStatusTransitions = map[Status][]Status{
 var HandoverStatusTransitions = map[Status][]Status{
 	StatusDraft:         {StatusPendingReview, StatusCancelled},
 	StatusPendingReview: {StatusConfirmed, StatusCancelled},
-	StatusConfirmed:     {StatusCompleted, StatusCancelled},
+	StatusConfirmed:     {StatusCancelled},
 }

@@ -62,6 +62,9 @@ func (h *Handover) Confirm(reviewer string, now time.Time) error {
 
 // Transition 执行交接单状态迁移。
 func (h *Handover) Transition(target Status, now time.Time) error {
+	if target == StatusCompleted && h.Reviewer == "" {
+		return NewDomainError("REVIEWER_REQUIRED", "reviewer is required before completion", nil, ErrConstraintViolation)
+	}
 	if !h.Status.CanTransitionTo(target, HandoverStatusTransitions) {
 		return NewDomainError("INVALID_TRANSITION", "invalid handover status transition", map[string]interface{}{
 			"from": h.Status,
@@ -77,4 +80,14 @@ func (h *Handover) Transition(target Status, now time.Time) error {
 func (h *Handover) Clone() *Handover {
 	cp := *h
 	return &cp
+}
+
+func (h *Handover) CompletionContext() map[string]interface{} {
+	return map[string]interface{}{
+		"handover_id": h.ID,
+		"container_id": h.ContainerID,
+		"status": h.Status,
+		"operator": h.Operator,
+		"reviewer": h.Reviewer,
+	}
 }
