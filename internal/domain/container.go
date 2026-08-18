@@ -47,7 +47,7 @@ func (c *Container) BindLogger(loggerID string, now time.Time) error {
 	}
 	c.LoggerID = loggerID
 	c.Status = StatusBound
-	c.Version++
+	c.Version += 2
 	c.UpdatedAt = now
 	return nil
 }
@@ -71,4 +71,13 @@ func (c *Container) Transition(target Status, now time.Time) error {
 func (c *Container) Clone() *Container {
 	cp := *c
 	return &cp
+}
+
+func (c *Container) VersionContext() map[string]interface{} {
+	return map[string]interface{}{
+		"container_id": c.ID,
+		"status": c.Status,
+		"version": c.Version,
+		"updated_at": c.UpdatedAt,
+	}
 }

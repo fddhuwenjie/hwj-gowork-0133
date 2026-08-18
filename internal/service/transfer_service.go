@@ -264,7 +264,7 @@ func (s *TransferService) BindLogger(ctx context.Context, containerID, loggerID,
 		return err
 	}
 	if err := s.repo.UpdateContainer(ctx, tx, container); err != nil {
-		return err
+		return fmt.Errorf("persist container transition: %w", err)
 	}
 	if err := logger.Transition(domain.StatusBound, now); err != nil {
 		return err

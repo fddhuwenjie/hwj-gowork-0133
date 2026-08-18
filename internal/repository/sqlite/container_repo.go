@@ -47,8 +47,8 @@ func (r *Repository) UpdateContainer(ctx context.Context, tx interface {
 	Commit() error
 	Rollback() error
 }, c *domain.Container) error {
-	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE containers SET code=?, status=?, version=?, logger_id=?, plan_start_at=?, plan_end_at=?, outbound_at=?, return_at=?, updated_at=? WHERE id=? AND version=?`,
-		c.Code, c.Status, c.Version, nullableString(c.LoggerID), c.PlanStartAt, c.PlanEndAt, c.OutboundAt, c.ReturnAt, c.UpdatedAt, c.ID, c.Version-1)
+	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE containers SET code=?, status=?, version=?, logger_id=?, plan_start_at=?, plan_end_at=?, outbound_at=?, return_at=?, updated_at=? WHERE id=?`,
+		c.Code, c.Status, c.Version, nullableString(c.LoggerID), c.PlanStartAt, c.PlanEndAt, c.OutboundAt, c.ReturnAt, c.UpdatedAt, c.ID)
 	if err != nil {
 		return fmt.Errorf("update container: %w", err)
 	}
@@ -118,4 +118,12 @@ func (r *Repository) ContainerHasBox(ctx context.Context, tx interface {
 		return false, fmt.Errorf("check container box association: %w", err)
 	}
 	return exists == 1, nil
+}
+
+func containerUpdateFields(c *domain.Container) []interface{} {
+	return []interface{}{
+		c.Code, c.Status, c.Version, nullableString(c.LoggerID),
+		c.PlanStartAt, c.PlanEndAt, c.OutboundAt, c.ReturnAt,
+		c.UpdatedAt, c.ID,
+	}
 }
