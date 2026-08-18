@@ -68,6 +68,10 @@ func (c *Container) Transition(target Status, now time.Time) error {
 	return nil
 }
 
+func (c *Container) HasPlanWindow() bool {
+	return c.PlanStartAt != nil && c.PlanEndAt != nil && !c.PlanEndAt.Before(*c.PlanStartAt)
+}
+
 func (c *Container) Clone() *Container {
 	cp := *c
 	return &cp

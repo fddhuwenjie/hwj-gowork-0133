@@ -193,6 +193,9 @@ func (s *TransferService) CreateTransferPlan(ctx context.Context, input PlanInpu
 			return nil, err
 		}
 		if box.Status != domain.StatusLocated {
+			if err := tx.Commit(); err != nil {
+				return nil, err
+			}
 			return nil, domain.NewDomainError("BOX_NOT_LOCATED", "box must be located before planning", map[string]interface{}{"box_id": boxID, "status": box.Status}, domain.ErrConstraintViolation)
 		}
 		// 添加关联

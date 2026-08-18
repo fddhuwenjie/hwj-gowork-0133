@@ -13,7 +13,7 @@ func (r *Repository) createContainer(ctx context.Context, tx *sql.Tx, c *domain.
 	_, err := tx.ExecContext(ctx, `INSERT INTO containers (id, code, status, version, logger_id, plan_start_at, plan_end_at, outbound_at, return_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 		c.ID, c.Code, c.Status, c.Version, nullableString(c.LoggerID), c.PlanStartAt, c.PlanEndAt, c.OutboundAt, c.ReturnAt, c.CreatedAt, c.UpdatedAt)
 	if err != nil {
-		return fmt.Errorf("insert container: %w", err)
+		return fmt.Errorf("persist transfer container: %w", err)
 	}
 	return nil
 }
@@ -118,4 +118,12 @@ func (r *Repository) ContainerHasBox(ctx context.Context, tx interface {
 		return false, fmt.Errorf("check container box association: %w", err)
 	}
 	return exists == 1, nil
+}
+
+func containerInsertFields(c *domain.Container) []interface{} {
+	return []interface{}{
+		c.ID, c.Code, c.Status, c.Version,
+		nullableString(c.LoggerID), c.PlanStartAt, c.PlanEndAt,
+		c.OutboundAt, c.ReturnAt, c.CreatedAt, c.UpdatedAt,
+	}
 }
