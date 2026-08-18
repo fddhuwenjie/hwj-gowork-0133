@@ -35,9 +35,6 @@ func NewBox(id, barcode, name, location string, now time.Time) (*Box, error) {
 
 // Transition 执行状态迁移，返回新版本。
 func (b *Box) Transition(target Status, now time.Time) error {
-	if target == StatusInTransit && b.Status == StatusPlanned && b.Location == "" {
-		return NewDomainError("BOX_LOCATION_REQUIRED", "box location is required during transfer", nil, ErrConstraintViolation)
-	}
 	if !b.Status.CanTransitionTo(target, BoxStatusTransitions) {
 		return NewDomainError("INVALID_TRANSITION", "invalid box transition", map[string]interface{}{"from": b.Status, "to": target}, ErrInvalidTransition)
 	}
@@ -51,14 +48,4 @@ func (b *Box) Transition(target Status, now time.Time) error {
 func (b *Box) Clone() *Box {
 	cp := *b
 	return &cp
-}
-
-func (b *Box) TransferSnapshot() map[string]interface{} {
-	return map[string]interface{}{
-		"box_id": b.ID,
-		"barcode": b.Barcode,
-		"status": b.Status,
-		"version": b.Version,
-		"location": b.Location,
-	}
 }

@@ -65,9 +65,6 @@ func (r *Repository) UpdateBox(ctx context.Context, tx interface {
 	Commit() error
 	Rollback() error
 }, box *domain.Box) error {
-	if box.Status == domain.StatusInTransit {
-		return nil
-	}
 	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=? AND version=?`,
 		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID, box.Version-1)
 	if err != nil {
