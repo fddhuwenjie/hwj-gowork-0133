@@ -98,6 +98,7 @@ type Repository interface {
 	GetBoxByBarcode(ctx context.Context, tx Transaction, barcode string) (*domain.Box, error)
 	UpdateBox(ctx context.Context, tx Transaction, box *domain.Box) error
 	ListBoxes(ctx context.Context, tx Transaction, filter map[string]interface{}, limit, offset int) ([]*domain.Box, error)
+	ListBoxesByContainerID(ctx context.Context, tx Transaction, containerID string) ([]*domain.Box, error)
 	CreateTube(ctx context.Context, tx Transaction, tube *domain.Tube) error
 	GetTubeByID(ctx context.Context, tx Transaction, id string) (*domain.Tube, error)
 	UpdateTube(ctx context.Context, tx Transaction, tube *domain.Tube) error

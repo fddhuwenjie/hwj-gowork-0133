@@ -353,3 +353,119 @@ func TestAtomicBatchOperation(t *testing.T) {
 	}
 	tx.Commit()
 }
+
+// TestBoxesAndTubesAdvanceToInTransitOnFirstTemperature 锁定用户反馈的关键不变式：
+// 转运箱首条正常温度记录后，关联冻存盒与样本管必须与转运箱同步进入运输中，
+// 而不是盒停留在计划中、仅容器进入运输中。
+func TestBoxesAndTubesAdvanceToInTransitOnFirstTemperature(t *testing.T) {
+	svc, db, _ := setupTestService(t)
+	defer db.Close()
+	ctx := context.Background()
+	containerID, boxID, _ := prepareOutboundTransfer(t, svc, "adv")
+
+	// 出库后容器处于 OUTBOUND，盒与样本管仍为 PLANNED，等待首条有效温度记录。
+	if err := svc.RecordTemperature(ctx, containerID, "rd_adv", -70, "op"); err != nil {
+		t.Fatalf("record temperature: %v", err)
+	}
+
+	tx, err := svc.repo.BeginTx(ctx)
+	if err != nil {
+		t.Fatalf("begin verify tx: %v", err)
+	}
+	defer tx.Rollback()
+
+	container, err := svc.repo.GetContainerByID(ctx, tx, containerID)
+	if err != nil || container.Status != domain.StatusInTransit {
+		t.Fatalf("container = %+v err=%v, want IN_TRANSIT", container, err)
+	}
+	box, err := svc.repo.GetBoxByID(ctx, tx, boxID)
+	if err != nil || box.Status != domain.StatusInTransit {
+		t.Fatalf("box = %+v err=%v, want IN_TRANSIT", box, err)
+	}
+	tubes, err := svc.repo.ListTubesByBoxID(ctx, tx, boxID)
+	if err != nil {
+		t.Fatalf("list tubes: %v", err)
+	}
+	if len(tubes) == 0 {
+		t.Fatal("expected at least one tube")
+	}
+	for _, tube := range tubes {
+		if tube.Status != domain.StatusInTransit {
+			t.Fatalf("tube %s = %v, want IN_TRANSIT", tube.ID, tube.Status)
+		}
+	}
+}
+
+// TestEmptyBoxAdvancesThroughReturn 验证无样本管的空盒也能随转运箱在同一业务节点推进，
+// 覆盖通过 container_boxes 直接枚举关联盒（而非经由样本管间接发现）的实现路径。
+func TestEmptyBoxAdvancesThroughReturn(t *testing.T) {
+	svc, db, _ := setupTestService(t)
+	defer db.Close()
+	ctx := context.Background()
+
+	boxID := "box_empty"
+	boxBarcode := "BOX_EMPTY"
+	if _, err := svc.CreateBox(ctx, BoxInput{ID: boxID, Barcode: boxBarcode, Name: "Empty", Location: "Shelf", Operator: "op"}); err != nil {
+		t.Fatalf("create box: %v", err)
+	}
+	// 注意：不注册任何样本管，制造空盒场景。
+	if _, err := svc.LocateBox(ctx, boxID, "op"); err != nil {
+		t.Fatalf("locate box: %v", err)
+	}
+	containerID := "container_empty"
+	planStart := time.Now().UTC().Add(-time.Hour)
+	planEnd := time.Now().UTC().Add(time.Hour)
+	if _, err := svc.CreateTransferPlan(ctx, PlanInput{
+		ContainerID: containerID, ContainerCode: "CONT_EMPTY", BoxIDs: []string{boxID},
+		PlanStartAt: planStart, PlanEndAt: planEnd, Operator: "op",
+	}); err != nil {
+		t.Fatalf("create plan: %v", err)
+	}
+	if _, err := svc.CreateLogger(ctx, LoggerInput{ID: "logger_empty", Serial: "SERIAL_EMPTY", MinTemp: -80, MaxTemp: -60, Operator: "op"}); err != nil {
+		t.Fatalf("create logger: %v", err)
+	}
+	if err := svc.BindLogger(ctx, containerID, "logger_empty", "op"); err != nil {
+		t.Fatalf("bind logger: %v", err)
+	}
+	if _, err := svc.CreateHandover(ctx, HandoverInput{ID: "handover_empty", ContainerID: containerID, Operator: "op"}); err != nil {
+		t.Fatalf("create handover: %v", err)
+	}
+	if _, err := svc.ConfirmHandover(ctx, "handover_empty", "reviewer"); err != nil {
+		t.Fatalf("confirm handover: %v", err)
+	}
+	if err := svc.OutboundContainer(ctx, containerID, "op"); err != nil {
+		t.Fatalf("outbound: %v", err)
+	}
+
+	// 首条正常温度记录后空盒应进入运输中。
+	if err := svc.RecordTemperature(ctx, containerID, "rd_empty", -70, "op"); err != nil {
+		t.Fatalf("record temperature: %v", err)
+	}
+	tx, err := svc.repo.BeginTx(ctx)
+	if err != nil {
+		t.Fatalf("begin verify tx: %v", err)
+	}
+	box, err := svc.repo.GetBoxByID(ctx, tx, boxID)
+	if err != nil || box.Status != domain.StatusInTransit {
+		t.Fatalf("empty box after temperature = %+v err=%v, want IN_TRANSIT", box, err)
+	}
+	tx.Rollback()
+
+	// 空盒也能完成回库复核。
+	if err := svc.ReturnContainer(ctx, containerID, boxBarcode, "op"); err != nil {
+		t.Fatalf("return: %v", err)
+	}
+	tx, err = svc.repo.BeginTx(ctx)
+	if err != nil {
+		t.Fatalf("begin verify tx: %v", err)
+	}
+	defer tx.Rollback()
+	box, err = svc.repo.GetBoxByID(ctx, tx, boxID)
+	if err != nil || box.Status != domain.StatusReturned {
+		t.Fatalf("empty box after return = %+v err=%v, want RETURNED", box, err)
+	}
+	container, err := svc.repo.GetContainerByID(ctx, tx, containerID)
+	if err != nil || container.Status != domain.StatusReturned {
+		t.Fatalf("container after return = %+v err=%v, want RETURNED", container, err)
+	}
+}

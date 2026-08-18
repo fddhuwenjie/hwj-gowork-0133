@@ -666,32 +666,29 @@ LIMIT ? OFFSET ?`, now, limit, offset)
 }
 
 // 辅助方法
+// updateBoxesAndTubesForContainer 将转运箱关联的冻存盒及其样本管同步推进到同一业务状态。
+// 关联盒与样本管必须随转运箱在同一业务节点一起推进，否则会出现盒停留在计划中、
+// 样本管却已进入运输中的状态错位，进而导致回库复核因盒状态不符而失败。
 func (s *TransferService) updateBoxesAndTubesForContainer(ctx context.Context, tx repository.Transaction, containerID string, newStatus domain.Status, now time.Time) error {
-	// 查询关联的盒
-	// 需要从 container_boxes 获取，但我们没有直接方法，可通过 SQL 查询。简便起见，假设我们通过一个方法获取所有关联盒。
-	// 这里使用 repository 的 ListTubesByContainerID 获取 tubes，然后根据 tube 的 BoxID 更新盒状态。
+	// 先推进转运箱关联的冻存盒（含无样本管的空盒），保证盒与转运箱同步。
+	boxes, err := s.repo.ListBoxesByContainerID(ctx, tx, containerID)
+	if err != nil {
+		return err
+	}
+	for _, box := range boxes {
+		if err := box.Transition(newStatus, now); err != nil {
+			return err
+		}
+		if err := s.repo.UpdateBox(ctx, tx, box); err != nil {
+			return err
+		}
+	}
+	// 再推进盒内样本管，使样本管与所属盒保持同一状态。
 	tubes, err := s.repo.ListTubesByContainerID(ctx, tx, containerID)
 	if err != nil {
 		return err
 	}
-	boxIDs := make(map[string]struct{})
 	for _, t := range tubes {
-		if _, ok := boxIDs[t.BoxID]; !ok {
-			boxIDs[t.BoxID] = struct{}{}
-			box, err := s.repo.GetBoxByID(ctx, tx, t.BoxID)
-			if err != nil {
-				return err
-			}
-			if err := box.Transition(newStatus, now); err != nil {
-				return err
-			}
-			if box.Status != domain.StatusReturnPending {
-				continue
-			}
-			if err := s.repo.UpdateBox(ctx, tx, box); err != nil {
-				return err
-			}
-		}
 		if err := t.Transition(newStatus, now); err != nil {
 			return err
 		}

@@ -65,9 +65,6 @@ func (r *Repository) UpdateBox(ctx context.Context, tx interface {
 	Commit() error
 	Rollback() error
 }, box *domain.Box) error {
-	if box.Status == domain.StatusInTransit {
-		return nil
-	}
 	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=? AND version=?`,
 		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID, box.Version-1)
 	if err != nil {
@@ -101,6 +98,26 @@ func (r *Repository) ListBoxes(ctx context.Context, tx interface {
 	q += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
 	rows, err := tx.(*sql.Tx).QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []*domain.Box
+	for rows.Next() {
+		var b domain.Box
+		if err := rows.Scan(&b.ID, &b.Barcode, &b.Name, &b.Status, &b.Version, &b.Location, &b.CreatedAt, &b.UpdatedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, &b)
+	}
+	return list, rows.Err()
+}
+
+func (r *Repository) ListBoxesByContainerID(ctx context.Context, tx interface {
+	Commit() error
+	Rollback() error
+}, containerID string) ([]*domain.Box, error) {
+	rows, err := tx.(*sql.Tx).QueryContext(ctx, `SELECT b.id, b.barcode, b.name, b.status, b.version, b.location, b.created_at, b.updated_at FROM boxes b JOIN container_boxes cb ON cb.box_id = b.id WHERE cb.container_id = ? ORDER BY b.barcode`, containerID)
 	if err != nil {
 		return nil, err
 	}
