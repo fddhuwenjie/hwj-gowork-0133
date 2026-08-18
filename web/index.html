@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a43">
+  <title>冷链转运工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">CT</div><div><p class="eyebrow">CryoTransfer / Operations</p><h1>冷链转运工作台</h1></div></div>
+      <div class="topbar-actions"><span class="service-state"><i class="state-dot"></i><span id="service-state-text">服务检查中</span></span><button class="icon-button" id="refresh-btn" type="button" title="刷新工作台" aria-label="刷新工作台">↻</button></div>
+    </header>
+    <main class="page-content">
+      <section class="page-heading"><div><p class="eyebrow accent">今日转运态势</p><h2>样本流转，一眼掌握</h2><p class="heading-copy">从入库登记到回库复核，集中查看当前链路状态和需要处理的异常。</p></div><div class="last-sync">最近同步 <strong id="last-sync">--:--:--</strong></div></section>
+      <nav class="workspace-tabs" aria-label="工作台视图"><button class="tab active" data-tab="overview" type="button">工作台</button><button class="tab" data-tab="operations" type="button">业务操作</button><button class="tab" data-tab="audit" type="button">审计记录</button></nav>
+
+      <section class="tab-panel active" data-panel="overview">
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-label"><span class="metric-icon blue">箱</span>转运箱</div><strong class="metric-value" id="metric-containers">--</strong><span class="metric-note">当前业务链路</span></article>
+          <article class="metric-card"><div class="metric-label"><span class="metric-icon amber">温</span>温度异常</div><strong class="metric-value" id="metric-violations">--</strong><span class="metric-note">近 30 天统计</span></article>
+          <article class="metric-card"><div class="metric-label"><span class="metric-icon red">!</span>超时未回库</div><strong class="metric-value" id="metric-overdue">--</strong><span class="metric-note">需要尽快处理</span></article>
+          <article class="metric-card"><div class="metric-label"><span class="metric-icon green">审</span>审计事件</div><strong class="metric-value" id="metric-audit">--</strong><span class="metric-note">最近记录</span></article>
+        </div>
+        <div class="content-grid">
+          <section class="panel process-panel"><div class="panel-heading"><div><p class="eyebrow">Lifecycle</p><h3>标准转运链路</h3></div><span class="panel-status">7 个阶段</span></div><div class="process-rail">
+            <div class="process-step complete"><span class="step-number">01</span><strong>入库登记</strong><small>冻存盒与样本管</small></div><div class="process-step complete"><span class="step-number">02</span><strong>盒体定位</strong><small>确认存储位置</small></div><div class="process-step active"><span class="step-number">03</span><strong>制定计划</strong><small>绑定转运批次</small></div><div class="process-step"><span class="step-number">04</span><strong>交接确认</strong><small>双方完成复核</small></div><div class="process-step"><span class="step-number">05</span><strong>出库运输</strong><small>记录途中温度</small></div><div class="process-step"><span class="step-number">06</span><strong>回库复核</strong><small>扫描盒级条码</small></div><div class="process-step"><span class="step-number">07</span><strong>归档完成</strong><small>保留完整审计链</small></div>
+          </div><div class="process-footer"><span class="legend"><i class="legend-dot green"></i>已完成</span><span class="legend"><i class="legend-dot blue"></i>处理中</span><span class="legend"><i class="legend-dot gray"></i>待开始</span></div></section>
+          <section class="panel attention-panel"><div class="panel-heading"><div><p class="eyebrow">Attention</p><h3>需要关注</h3></div><button class="text-button" id="reload-data" type="button">重新加载</button></div><div id="attention-list" class="attention-list"><div class="empty-state">正在读取运行数据...</div></div></section>
+        </div>
+        <div class="content-grid lower-grid">
+          <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">Temperature</p><h3>温度异常统计</h3></div><span class="panel-status" id="temperature-count">0 条记录</span></div><div class="table-wrap"><table><thead><tr><th>转运箱</th><th>异常次数</th><th>样本管</th><th>首次发生</th><th>最近发生</th></tr></thead><tbody id="temperature-table"><tr><td colspan="5" class="empty-cell">暂无统计数据</td></tr></tbody></table></div></section>
+          <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">Audit trail</p><h3>最近审计事件</h3></div><button class="text-button" data-go-tab="audit" type="button">查看全部</button></div><div id="recent-audit" class="event-list"><div class="empty-state">正在读取审计记录...</div></div></section>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="operations"><div class="operations-layout">
+        <section class="panel operation-card featured-operation"><div class="panel-heading"><div><p class="eyebrow">Inbound</p><h3>登记冻存盒</h3></div><span class="operation-index">01</span></div><form id="create-box-form" class="form-grid"><label><span>盒体 ID</span><input name="id" placeholder="box-001" required></label><label><span>盒体条码</span><input name="barcode" placeholder="CRYO-001" required></label><label><span>盒体名称</span><input name="name" placeholder="一号样本盒" required></label><label><span>存储位置</span><input name="location" placeholder="A-03-12" required></label><label class="full-field"><span>操作员</span><input name="operator" placeholder="输入操作员姓名" required></label><button class="primary-button full-field" type="submit"><span>创建冻存盒</span><span>→</span></button></form><div id="create-result" class="inline-result" aria-live="polite"></div></section>
+        <section class="panel operation-card"><div class="panel-heading"><div><p class="eyebrow">Location</p><h3>定位冻存盒</h3></div><span class="operation-index">02</span></div><form id="locate-box-form" class="stack-form"><label><span>盒体 ID</span><input name="box_id" placeholder="box-001" required></label><label><span>操作员</span><input name="operator" placeholder="输入操作员姓名" required></label><button class="secondary-button" type="submit">确认定位 <span>→</span></button></form><div id="locate-result" class="inline-result" aria-live="polite"></div></section>
+        <section class="panel operation-card"><div class="panel-heading"><div><p class="eyebrow">Reports</p><h3>温度异常查询</h3></div><span class="operation-index">03</span></div><p class="card-description">查看近 30 天按转运箱汇总的温度异常记录。</p><button class="secondary-button" id="query-btn" type="button">刷新统计 <span>↗</span></button><div id="query-result" class="inline-result" aria-live="polite"></div></section>
+      </div></section>
+
+      <section class="tab-panel" data-panel="audit"><section class="panel table-panel audit-full-panel"><div class="panel-heading"><div><p class="eyebrow">Immutable trail</p><h3>审计记录</h3></div><button class="secondary-button compact" id="audit-refresh" type="button">刷新记录</button></div><div class="table-wrap"><table><thead><tr><th>时间</th><th>对象</th><th>动作</th><th>操作员</th><th>详情</th></tr></thead><tbody id="audit-table"><tr><td colspan="5" class="empty-cell">暂无审计记录</td></tr></tbody></table></div></section></section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
