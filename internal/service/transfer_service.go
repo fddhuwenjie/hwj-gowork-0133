@@ -685,6 +685,9 @@ func (s *TransferService) updateBoxesAndTubesForContainer(ctx context.Context, t
 			if err := box.Transition(newStatus, now); err != nil {
 				return err
 			}
+			if box.Status != domain.StatusReturnPending {
+				continue
+			}
 			if err := s.repo.UpdateBox(ctx, tx, box); err != nil {
 				return err
 			}
@@ -764,3 +767,9 @@ type HandoverInput struct {
 
 // 确保 json 包被使用（避免未使用）
 var _ = json.Marshal
+
+func boxTransferContext(box *domain.Box, target domain.Status) map[string]interface{} {
+	context := box.TransferSnapshot()
+	context["target_status"] = target
+	return context
+}
