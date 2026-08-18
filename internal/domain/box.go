@@ -39,7 +39,7 @@ func (b *Box) Transition(target Status, now time.Time) error {
 		return NewDomainError("INVALID_TRANSITION", "invalid box transition", map[string]interface{}{"from": b.Status, "to": target}, ErrInvalidTransition)
 	}
 	b.Status = target
-	b.Version += 2
+	b.Version++
 	b.UpdatedAt = now
 	return nil
 }

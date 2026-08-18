@@ -65,8 +65,11 @@ func (r *Repository) UpdateBox(ctx context.Context, tx interface {
 	Commit() error
 	Rollback() error
 }, box *domain.Box) error {
-	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=?`,
-		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID)
+	// 乐观锁：WHERE 同时校验读取时的版本号（新版本 = 旧版本 + 1）。
+	// 若受影响行数为 0，说明读取后已被其它请求修改（或行已删除），返回版本冲突，
+	// 从而保留先写入的数据，并明确告知后提交的请求发生冲突。
+	res, err := tx.(*sql.Tx).ExecContext(ctx, `UPDATE boxes SET barcode=?, name=?, status=?, version=?, location=?, updated_at=? WHERE id=? AND version=?`,
+		box.Barcode, box.Name, box.Status, box.Version, box.Location, box.UpdatedAt, box.ID, box.Version-1)
 	if err != nil {
 		return fmt.Errorf("update box: %w", err)
 	}
@@ -134,5 +137,6 @@ func boxUpdateFields(box *domain.Box) []interface{} {
 		box.Location,
 		box.UpdatedAt,
 		box.ID,
+		box.Version - 1,
 	}
 }
